@@ -103,6 +103,12 @@ class BoatAdmin(admin.ModelAdmin):
     list_filter = ("mooring_location", MooringCheckOverdueFilter, "last_check")
     search_fields = ("name", "mooring_no", "customer__contact_last_name")
     inlines = [BoatPhotoInline]
+    actions = ("mark_checked_today",)
+
+    @admin.action(description="Mark selected boats as checked today")
+    def mark_checked_today(self, request: HttpRequest, queryset: QuerySet[Boat]) -> None:
+        updated = queryset.update(last_check=timezone.localdate())
+        self.message_user(request, f"{updated} boat(s) marked checked today.")
 
     @admin.display(description="Check Age")
     def last_check_status(self, obj: Boat) -> str:
