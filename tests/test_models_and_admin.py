@@ -376,3 +376,21 @@ def test_service_order_has_before_and_after_proofs() -> None:
     )
     assert order.has_before_and_after_proofs is True
     assert order_admin.has_complete_proofs(order) is True
+
+
+@pytest.mark.django_db
+def test_boat_admin_mark_checked_today() -> None:
+    boat = Boat.objects.create(
+        name="Harbor Hawk",
+        mooring_no="M-77",
+        mooring_location="North Dock",
+        last_check=timezone.localdate() - timedelta(days=40),
+    )
+    boat_admin = BoatAdmin(Boat, admin.site)
+    boat_admin.message_user = lambda *args, **kwargs: None  # type: ignore[method-assign]
+    request = RequestFactory().post("/admin/boats/boat/")
+
+    boat_admin.mark_checked_today(request, Boat.objects.filter(pk=boat.pk))
+    boat.refresh_from_db()
+    assert boat.last_check == timezone.localdate()
+    assert boat.days_since_last_check == 0
