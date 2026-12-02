@@ -8,7 +8,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
 from django.utils import timezone
 
-from boats.admin import BoatAdmin, MooringCheckOverdueFilter, ServiceOrderAdmin
+from boats.admin import (
+    BoatAdmin,
+    MooringCheckOverdueFilter,
+    ProofCompletenessFilter,
+    ServiceOrderAdmin,
+)
 from boats.models import (
     MAX_PHOTO_SIZE_BYTES,
     Boat,
@@ -394,3 +399,73 @@ def test_boat_admin_mark_checked_today() -> None:
     boat.refresh_from_db()
     assert boat.last_check == timezone.localdate()
     assert boat.days_since_last_check == 0
+
+
+@pytest.mark.django_db
+def test_service_order_admin_proof_completeness_filter() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Nadia",
+        contact_last_name="Flores",
+        phone_number="3310004545",
+        email="nadia@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Ivan",
+        last_name="Soto",
+        work_phone="3310005656",
+    )
+    boat = Boat.objects.create(
+        name="Pacific Pearl",
+        mooring_no="M-99",
+        mooring_location="South Dock",
+        customer=customer,
+    )
+    complete_order = ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 1),
+        service_date=date(2026, 12, 2),
+    )
+    incomplete_order = ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 1),
+        service_date=date(2026, 12, 3),
+    )
+
+    ServiceProofPhoto.objects.create(
+        order=complete_order,
+        stage=ServiceProofPhoto.Stage.BEFORE,
+        image="orders/c/before/1.jpg",
+    )
+    ServiceProofPhoto.objects.create(
+        order=complete_order,
+        stage=ServiceProofPhoto.Stage.AFTER,
+        image="orders/c/after/2.jpg",
+    )
+    ServiceProofPhoto.objects.create(
+        order=incomplete_order,
+        stage=ServiceProofPhoto.Stage.BEFORE,
+        image="orders/i/before/1.jpg",
+    )
+
+    order_admin = ServiceOrderAdmin(ServiceOrder, admin.site)
+    qs = ServiceOrder.objects.all()
+
+    f_complete = ProofCompletenessFilter(
+        RequestFactory().get("/admin/boats/serviceorder/"),
+        {"proof_status": ["complete"]},
+        ServiceOrder,
+        order_admin,
+    )
+    assert list(f_complete.queryset(RequestFactory().get("/"), qs)) == [complete_order]
+
+    f_incomplete = ProofCompletenessFilter(
+        RequestFactory().get("/admin/boats/serviceorder/"),
+        {"proof_status": ["incomplete"]},
+        ServiceOrder,
+        order_admin,
+    )
+    assert list(f_incomplete.queryset(RequestFactory().get("/"), qs)) == [incomplete_order]
