@@ -132,6 +132,33 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ("name",)
 
 
+class ProofCompletenessFilter(admin.SimpleListFilter):
+    title = "photo proofs"
+    parameter_name = "proof_status"
+
+    def lookups(
+        self, request: HttpRequest, model_admin: admin.ModelAdmin
+    ) -> list[tuple[str, str]]:
+        return [
+            ("complete", "Complete (Before & After)"),
+            ("incomplete", "Missing Proofs"),
+        ]
+
+    def queryset(
+        self, request: HttpRequest, queryset: QuerySet[ServiceOrder]
+    ) -> QuerySet[ServiceOrder]:
+        complete_ids = queryset.filter(
+            proof_photos__stage=ServiceProofPhoto.Stage.BEFORE
+        ).filter(
+            proof_photos__stage=ServiceProofPhoto.Stage.AFTER
+        ).values_list("pk", flat=True)
+        if self.value() == "complete":
+            return queryset.filter(pk__in=complete_ids).distinct()
+        if self.value() == "incomplete":
+            return queryset.exclude(pk__in=complete_ids).distinct()
+        return queryset
+
+
 @admin.register(ServiceOrder)
 class ServiceOrderAdmin(admin.ModelAdmin):
     list_display = (
@@ -145,7 +172,7 @@ class ServiceOrderAdmin(admin.ModelAdmin):
         "has_complete_proofs",
         "total_display",
     )
-    list_filter = ("status", "service_date")
+    list_filter = ("status", ProofCompletenessFilter, "service_date")
     search_fields = ("boat__name", "boat__mooring_no", "customer__contact_last_name")
     readonly_fields = ("total_display", "proof_gallery")
     inlines = [ServiceProofPhotoInline, OrderDetailInline]
