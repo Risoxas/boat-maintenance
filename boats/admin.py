@@ -62,8 +62,18 @@ class CustomerAdmin(admin.ModelAdmin):
         "company_name",
         "email",
         "phone_number",
+        "boat_count",
+        "order_count",
     )
     search_fields = ("contact_first_name", "contact_last_name", "company_name", "email")
+
+    @admin.display(description="Boats")
+    def boat_count(self, obj: Customer) -> int:
+        return obj.boats.count()
+
+    @admin.display(description="Orders")
+    def order_count(self, obj: Customer) -> int:
+        return obj.service_orders.count()
 
 
 class MooringCheckOverdueFilter(admin.SimpleListFilter):
@@ -103,7 +113,42 @@ class BoatAdmin(admin.ModelAdmin):
     list_filter = ("mooring_location", MooringCheckOverdueFilter, "last_check")
     search_fields = ("name", "mooring_no", "customer__contact_last_name")
     inlines = [BoatPhotoInline]
-    actions = ("mark_checked_today",)
+    actions = ("mark_checked_today", "export_boats_csv")
+
+    @admin.action(description="Export selected boats to CSV")
+    def export_boats_csv(
+        self, request: HttpRequest, queryset: QuerySet[Boat]
+    ) -> HttpResponse:
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="boats.csv"'
+
+        writer = csv.writer(response)
+        writer.writerow(
+            [
+                "Boat ID",
+                "Name",
+                "Mooring No",
+                "Mooring Location",
+                "Depth (ft)",
+                "Customer",
+                "Last Check",
+                "Check Age",
+            ]
+        )
+        for boat in queryset.select_related("customer"):
+            writer.writerow(
+                [
+                    boat.pk,
+                    boat.name,
+                    boat.mooring_no,
+                    boat.mooring_location,
+                    boat.depth if boat.depth is not None else "",
+                    str(boat.customer) if boat.customer else "",
+                    boat.last_check.isoformat() if boat.last_check else "",
+                    self.last_check_status(boat),
+                ]
+            )
+        return response
 
     @admin.action(description="Mark selected boats as checked today")
     def mark_checked_today(self, request: HttpRequest, queryset: QuerySet[Boat]) -> None:
