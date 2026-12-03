@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from boats.admin import (
     BoatAdmin,
+    CustomerAdmin,
     MooringCheckOverdueFilter,
     ProofCompletenessFilter,
     ServiceOrderAdmin,
@@ -469,3 +470,69 @@ def test_service_order_admin_proof_completeness_filter() -> None:
         order_admin,
     )
     assert list(f_incomplete.queryset(RequestFactory().get("/"), qs)) == [incomplete_order]
+
+
+@pytest.mark.django_db
+def test_customer_admin_counts() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Laura",
+        contact_last_name="Gomez",
+        phone_number="3310006767",
+        email="laura@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Pedro",
+        last_name="Nunez",
+        work_phone="3310007878",
+    )
+    boat = Boat.objects.create(
+        name="Sunset Cruiser",
+        mooring_no="M-33",
+        mooring_location="West Pier",
+        customer=customer,
+    )
+    ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 3),
+        service_date=date(2026, 12, 4),
+    )
+
+    customer_admin = CustomerAdmin(Customer, admin.site)
+    assert customer_admin.boat_count(customer) == 1
+    assert customer_admin.order_count(customer) == 1
+
+
+@pytest.mark.django_db
+def test_boat_admin_csv_export() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Raul",
+        contact_last_name="Mora",
+        phone_number="3310007878",
+        email="raul@example.com",
+    )
+    boat = Boat.objects.create(
+        name="Sea Wolf",
+        mooring_no="M-31",
+        mooring_location="West Pier",
+        depth=18,
+        customer=customer,
+        last_check=timezone.localdate(),
+    )
+
+    boat_admin = BoatAdmin(Boat, admin.site)
+    request = RequestFactory().get("/admin/boats/boat/")
+    response = boat_admin.export_boats_csv(request, Boat.objects.filter(pk=boat.pk))
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "text/csv"
+    assert 'filename="boats.csv"' in response["Content-Disposition"]
+
+    csv_text = response.content.decode("utf-8")
+    expected_header = (
+        "Boat ID,Name,Mooring No,Mooring Location,Depth (ft),Customer,Last Check,Check Age"
+    )
+    assert expected_header in csv_text
+    assert "Sea Wolf,M-31,West Pier,18,Raul Mora" in csv_text
+    assert "Today" in csv_text
