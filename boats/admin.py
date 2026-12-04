@@ -167,8 +167,22 @@ class BoatAdmin(admin.ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ("first_name", "last_name", "work_phone")
+    list_display = (
+        "first_name",
+        "last_name",
+        "work_phone",
+        "active_orders",
+        "completed_orders",
+    )
     search_fields = ("first_name", "last_name")
+
+    @admin.display(description="Active Orders")
+    def active_orders(self, obj: Employee) -> int:
+        return obj.active_orders_count
+
+    @admin.display(description="Completed Orders")
+    def completed_orders(self, obj: Employee) -> int:
+        return obj.completed_orders_count
 
 
 @admin.register(Product)
