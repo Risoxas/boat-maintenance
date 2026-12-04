@@ -11,6 +11,7 @@ from django.utils import timezone
 from boats.admin import (
     BoatAdmin,
     CustomerAdmin,
+    EmployeeAdmin,
     MooringCheckOverdueFilter,
     ProofCompletenessFilter,
     ServiceOrderAdmin,
@@ -470,6 +471,47 @@ def test_service_order_admin_proof_completeness_filter() -> None:
         order_admin,
     )
     assert list(f_incomplete.queryset(RequestFactory().get("/"), qs)) == [incomplete_order]
+
+
+@pytest.mark.django_db
+def test_employee_admin_order_counts() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Oscar",
+        contact_last_name="Reyes",
+        phone_number="3310006767",
+        email="oscar@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Paula",
+        last_name="Vargas",
+        work_phone="3310007878",
+    )
+    boat = Boat.objects.create(
+        name="Coral Wind",
+        mooring_no="M-66",
+        mooring_location="West Dock",
+        customer=customer,
+    )
+    ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 4),
+        service_date=date(2026, 12, 5),
+        status=ServiceOrder.Status.SCHEDULED,
+    )
+    ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 4),
+        service_date=date(2026, 12, 6),
+        status=ServiceOrder.Status.COMPLETED,
+    )
+
+    emp_admin = EmployeeAdmin(Employee, admin.site)
+    assert emp_admin.active_orders(employee) == 1
+    assert emp_admin.completed_orders(employee) == 1
 
 
 @pytest.mark.django_db
