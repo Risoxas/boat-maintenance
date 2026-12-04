@@ -108,6 +108,14 @@ class Employee(models.Model):
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
 
+    @property
+    def active_orders_count(self) -> int:
+        return self.service_orders.exclude(status=ServiceOrder.Status.COMPLETED).count()
+
+    @property
+    def completed_orders_count(self) -> int:
+        return self.service_orders.filter(status=ServiceOrder.Status.COMPLETED).count()
+
 
 class ServiceOrder(models.Model):
     class Status(models.TextChoices):
