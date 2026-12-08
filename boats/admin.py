@@ -109,11 +109,16 @@ class BoatAdmin(admin.ModelAdmin):
         "customer",
         "last_check",
         "last_check_status",
+        "photo_count",
     )
     list_filter = ("mooring_location", MooringCheckOverdueFilter, "last_check")
     search_fields = ("name", "mooring_no", "customer__contact_last_name")
     inlines = [BoatPhotoInline]
     actions = ("mark_checked_today", "export_boats_csv")
+
+    @admin.display(description="Photos")
+    def photo_count(self, obj: Boat) -> int:
+        return obj.photos.count()
 
     @admin.action(description="Export selected boats to CSV")
     def export_boats_csv(
