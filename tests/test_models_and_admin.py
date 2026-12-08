@@ -515,6 +515,21 @@ def test_employee_admin_order_counts() -> None:
 
 
 @pytest.mark.django_db
+def test_boat_admin_photo_count() -> None:
+    boat = Boat.objects.create(
+        name="Emerald Tide",
+        mooring_no="M-31",
+        mooring_location="East Dock",
+    )
+    boat_admin = BoatAdmin(Boat, admin.site)
+    assert boat_admin.photo_count(boat) == 0
+
+    BoatPhoto.objects.create(boat=boat, image="boats/1/bow.jpg", caption="Bow")
+    BoatPhoto.objects.create(boat=boat, image="boats/1/stern.jpg", caption="Stern")
+    assert boat_admin.photo_count(boat) == 2
+
+
+@pytest.mark.django_db
 def test_customer_admin_counts() -> None:
     customer = Customer.objects.create(
         contact_first_name="Laura",
