@@ -196,6 +196,17 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ("name",)
 
 
+@admin.register(OrderDetail)
+class OrderDetailAdmin(admin.ModelAdmin):
+    list_display = ("order", "product", "quantity", "unit_price", "line_total_display")
+    list_select_related = ("order", "product")
+    search_fields = ("product__name", "order__boat__name")
+
+    @admin.display(description="Line Total")
+    def line_total_display(self, obj: OrderDetail) -> str:
+        return f"${obj.line_total:,.2f}"
+
+
 class ProofCompletenessFilter(admin.SimpleListFilter):
     title = "photo proofs"
     parameter_name = "proof_status"

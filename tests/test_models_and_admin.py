@@ -13,6 +13,7 @@ from boats.admin import (
     CustomerAdmin,
     EmployeeAdmin,
     MooringCheckOverdueFilter,
+    OrderDetailAdmin,
     ProofCompletenessFilter,
     ServiceOrderAdmin,
 )
@@ -527,6 +528,46 @@ def test_boat_admin_photo_count() -> None:
     BoatPhoto.objects.create(boat=boat, image="boats/1/bow.jpg", caption="Bow")
     BoatPhoto.objects.create(boat=boat, image="boats/1/stern.jpg", caption="Stern")
     assert boat_admin.photo_count(boat) == 2
+
+
+@pytest.mark.django_db
+def test_order_detail_admin_line_total_display() -> None:
+    assert OrderDetail in admin.site._registry
+
+    customer = Customer.objects.create(
+        contact_first_name="Clara",
+        contact_last_name="Mora",
+        phone_number="3310008989",
+        email="clara@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Tomas",
+        last_name="Gil",
+        work_phone="3310009090",
+    )
+    boat = Boat.objects.create(
+        name="Sun Dancer",
+        mooring_no="M-44",
+        mooring_location="South Dock",
+        customer=customer,
+    )
+    order = ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 14),
+        service_date=date(2026, 12, 15),
+    )
+    product = Product.objects.create(name="Impeller Kit", unit_price=Decimal("45.50"))
+    detail = OrderDetail.objects.create(
+        order=order,
+        product=product,
+        quantity=Decimal("2.00"),
+        unit_price=product.unit_price,
+    )
+
+    detail_admin = OrderDetailAdmin(OrderDetail, admin.site)
+    assert detail_admin.line_total_display(detail) == "$91.00"
 
 
 @pytest.mark.django_db
