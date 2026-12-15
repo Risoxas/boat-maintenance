@@ -570,6 +570,17 @@ def test_order_detail_admin_line_total_display() -> None:
     assert detail_admin.line_total_display(detail) == "$91.00"
 
 
+def test_service_order_admin_status_badge() -> None:
+    order_admin = ServiceOrderAdmin(ServiceOrder, admin.site)
+    scheduled = ServiceOrder(status=ServiceOrder.Status.SCHEDULED)
+    in_progress = ServiceOrder(status=ServiceOrder.Status.IN_PROGRESS)
+    completed = ServiceOrder(status=ServiceOrder.Status.COMPLETED)
+
+    assert "Scheduled" in order_admin.status_badge(scheduled)
+    assert "In Progress" in order_admin.status_badge(in_progress)
+    assert "Completed" in order_admin.status_badge(completed)
+
+
 @pytest.mark.django_db
 def test_customer_admin_counts() -> None:
     customer = Customer.objects.create(
