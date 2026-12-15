@@ -242,7 +242,7 @@ class ServiceOrderAdmin(admin.ModelAdmin):
         "customer",
         "employee",
         "service_date",
-        "status",
+        "status_badge",
         "proof_count",
         "has_complete_proofs",
         "total_display",
@@ -252,6 +252,22 @@ class ServiceOrderAdmin(admin.ModelAdmin):
     readonly_fields = ("total_display", "proof_gallery")
     inlines = [ServiceProofPhotoInline, OrderDetailInline]
     actions = ("export_as_csv", "mark_in_progress", "mark_completed")
+
+    @admin.display(description="Status", ordering="status")
+    def status_badge(self, obj: ServiceOrder) -> str:
+        colors = {
+            ServiceOrder.Status.SCHEDULED: ("#1d4ed8", "#dbeafe"),
+            ServiceOrder.Status.IN_PROGRESS: ("#b45309", "#fef3c7"),
+            ServiceOrder.Status.COMPLETED: ("#047857", "#d1fae5"),
+        }
+        fg, bg = colors.get(obj.status, ("#334155", "#f1f5f9"))
+        return format_html(
+            '<span style="padding:2px 8px;border-radius:999px;font-size:11px;'
+            'font-weight:600;color:{};background:{};">{}</span>',
+            fg,
+            bg,
+            obj.get_status_display(),
+        )
 
     @admin.action(description="Mark selected orders as In Progress")
     def mark_in_progress(
