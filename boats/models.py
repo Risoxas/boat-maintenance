@@ -195,6 +195,10 @@ class Product(models.Model):
     def __str__(self) -> str:
         return f"{self.name} (${self.unit_price})"
 
+    @property
+    def times_ordered(self) -> int:
+        return self.order_items.count()
+
 
 class OrderDetail(models.Model):
     order = models.ForeignKey(ServiceOrder, on_delete=models.CASCADE, related_name="items")

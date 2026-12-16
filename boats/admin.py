@@ -192,8 +192,12 @@ class EmployeeAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "unit_price")
+    list_display = ("name", "unit_price", "times_ordered")
     search_fields = ("name",)
+
+    @admin.display(description="Times Ordered")
+    def times_ordered(self, obj: Product) -> int:
+        return obj.times_ordered
 
 
 @admin.register(OrderDetail)
