@@ -14,6 +14,7 @@ from boats.admin import (
     EmployeeAdmin,
     MooringCheckOverdueFilter,
     OrderDetailAdmin,
+    ProductAdmin,
     ProofCompletenessFilter,
     ServiceOrderAdmin,
 )
@@ -579,6 +580,45 @@ def test_service_order_admin_status_badge() -> None:
     assert "Scheduled" in order_admin.status_badge(scheduled)
     assert "In Progress" in order_admin.status_badge(in_progress)
     assert "Completed" in order_admin.status_badge(completed)
+
+
+@pytest.mark.django_db
+def test_product_admin_times_ordered() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Laura",
+        contact_last_name="Paz",
+        phone_number="3310001313",
+        email="laura@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Raul",
+        last_name="Vega",
+        work_phone="3310001414",
+    )
+    boat = Boat.objects.create(
+        name="Sea Gull",
+        mooring_no="M-15",
+        mooring_location="North Dock",
+        customer=customer,
+    )
+    order = ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 16),
+        service_date=date(2026, 12, 17),
+    )
+    product = Product.objects.create(name="Fuel Filter", unit_price=Decimal("32.00"))
+    product_admin = ProductAdmin(Product, admin.site)
+    assert product_admin.times_ordered(product) == 0
+
+    OrderDetail.objects.create(
+        order=order,
+        product=product,
+        quantity=Decimal("1.00"),
+        unit_price=product.unit_price,
+    )
+    assert product_admin.times_ordered(product) == 1
 
 
 @pytest.mark.django_db
