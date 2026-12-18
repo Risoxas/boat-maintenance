@@ -51,6 +51,14 @@ class Customer(models.Model):
         full_name = f"{self.contact_first_name} {self.contact_last_name}".strip()
         return f"{full_name} ({self.company_name})" if self.company_name else full_name
 
+    @property
+    def total_spent(self) -> Decimal:
+        """Total billed amount across all of this customer's service orders."""
+        return sum(
+            (order.total_amount for order in self.service_orders.prefetch_related("items")),
+            Decimal("0.00"),
+        )
+
 
 class Boat(models.Model):
     name = models.CharField(max_length=100)

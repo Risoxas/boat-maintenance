@@ -64,7 +64,9 @@ class CustomerAdmin(admin.ModelAdmin):
         "phone_number",
         "boat_count",
         "order_count",
+        "total_spent_display",
     )
+    list_filter = ("state_province", "country")
     search_fields = ("contact_first_name", "contact_last_name", "company_name", "email")
 
     @admin.display(description="Boats")
@@ -74,6 +76,10 @@ class CustomerAdmin(admin.ModelAdmin):
     @admin.display(description="Orders")
     def order_count(self, obj: Customer) -> int:
         return obj.service_orders.count()
+
+    @admin.display(description="Total Spent")
+    def total_spent_display(self, obj: Customer) -> str:
+        return f"${obj.total_spent:,.2f}"
 
 
 class MooringCheckOverdueFilter(admin.SimpleListFilter):

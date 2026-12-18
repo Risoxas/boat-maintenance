@@ -685,3 +685,42 @@ def test_boat_admin_csv_export() -> None:
     assert expected_header in csv_text
     assert "Sea Wolf,M-31,West Pier,18,Raul Mora" in csv_text
     assert "Today" in csv_text
+
+
+@pytest.mark.django_db
+def test_customer_total_spent_and_admin_display() -> None:
+    customer = Customer.objects.create(
+        contact_first_name="Elena",
+        contact_last_name="Rios",
+        phone_number="3310009090",
+        email="elena@example.com",
+    )
+    employee = Employee.objects.create(
+        first_name="Marco",
+        last_name="Silva",
+        work_phone="3310009191",
+    )
+    boat = Boat.objects.create(
+        name="Coral Queen",
+        mooring_no="M-40",
+        mooring_location="South Pier",
+        customer=customer,
+    )
+    product = Product.objects.create(name="Zinc Anode", unit_price=Decimal("45.50"))
+    order = ServiceOrder.objects.create(
+        customer=customer,
+        employee=employee,
+        boat=boat,
+        order_date=date(2026, 12, 10),
+        service_date=date(2026, 12, 11),
+    )
+    OrderDetail.objects.create(
+        order=order,
+        product=product,
+        quantity=Decimal("2.00"),
+        unit_price=Decimal("45.50"),
+    )
+
+    assert customer.total_spent == Decimal("91.00")
+    customer_admin = CustomerAdmin(Customer, admin.site)
+    assert customer_admin.total_spent_display(customer) == "$91.00"
